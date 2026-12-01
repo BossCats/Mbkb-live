@@ -132,7 +132,10 @@ function pregame(P, homeId, awayId, neutral) {
   // publishes the value for today's part of the season; older parameter files have none, which means zero.
   var total = G.cal_a + G.cal_b * raw + (neutral ? (G.cal_n || 0) : 0);
   var possM = G.tau_m + h[7] + a[7];
-  var marginN = (h[5] - a[6] - a[5] + h[6]) * possM / 100;
+  // av: each team's lineup for its next game from box scores (who missed its previous game, valued by game score;
+  // see availability_report.md), av_k its weight on the same scale. Older parameter files have neither: no change.
+  var avk = G.av_k || 0, avh = h.length > 9 ? h[9] : 0, ava = a.length > 9 ? a[9] : 0;
+  var marginN = (h[5] - a[6] - a[5] + h[6]) * possM / 100 + avk * (avh - ava);
   var margin = G.beta * marginN + (neutral ? 0 : G.hca);
   // Games each team has played this season (0 before its opener): the fewer games either side has played, the
   // less trustworthy the matchup-specific total/margin above is, so the pregame bands widen for it -- see
