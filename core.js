@@ -143,7 +143,10 @@ function pregame(P, homeId, awayId, neutral) {
   // model and its own tests; only the displayed bands (sdTotal, sdMargin, pOver) widen or narrow.
   var NS = P.nmin_scale, nmin = Math.min(h[8], a[8]);
   var gTot = NS ? gamesScale(NS.total, NS.lo, NS.hi, nmin) : 1, gMar = NS ? gamesScale(NS.margin, NS.lo, NS.hi, nmin) : 1;
-  var sdTotal = G.sd_total * totalScale(P, total) * gTot, sdMargin = G.sd_margin * gMar;
+  // margin_scale: the spread misses by more in big mismatches, so its range widens with the projected margin
+  // (bands_home_report.md). Older parameter files have none: no change.
+  var MS = P.margin_scale, mSc = MS ? Math.min(MS.hi, Math.max(MS.lo, (MS.a + MS.b * Math.abs(margin)) / Math.max(MS.a + MS.b * MS.mean, 1e-6))) : 1;
+  var sdTotal = G.sd_total * totalScale(P, total) * gTot, sdMargin = G.sd_margin * gMar * mSc;
   return { home: h[1], away: a[1], total: total, margin: margin, spread: -margin, possessions: poss,
            homePts: (total + margin) / 2, awayPts: (total - margin) / 2, pHome: normCdf(margin / G.sd_margin),
            sdTotal: sdTotal, sdMargin: sdMargin,
