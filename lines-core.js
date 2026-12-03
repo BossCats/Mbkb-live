@@ -94,6 +94,26 @@ function rankAll(oddsEvents, pairs) {
   });
 }
 
+// ---------------------------------------------------------------- fetch gating and status
+function shouldFetch(s) {
+  return s.view === 'lines' && s.visible && !!s.key && s.liveCount > 0 && !s.halted &&
+    (s.remaining == null || s.remaining >= s.reserve);
+}
+
+function readStatus(httpStatus, remainingHeader, reserve) {
+  var rem = remainingHeader == null || remainingHeader === '' ? null : parseInt(remainingHeader, 10);
+  if (rem != null && !isFinite(rem)) rem = null;
+  if (httpStatus === 401) return { ok: false, halt: true, remaining: rem, message: 'Odds API key rejected. Check it in settings.' };
+  if (httpStatus === 429) return { ok: false, halt: false, remaining: rem, message: 'Odds API busy or out of credits (429).' };
+  if (httpStatus < 200 || httpStatus >= 300) return { ok: false, halt: false, remaining: rem, message: 'Odds API error (HTTP ' + httpStatus + ').' };
+  if (rem != null && rem < reserve) {
+    return { ok: true, halt: true, remaining: rem,
+             message: 'Stopped: ' + rem.toLocaleString('en-US') + ' credits left (reserve ' + reserve.toLocaleString('en-US') + ').' };
+  }
+  return { ok: true, halt: false, remaining: rem, message: null };
+}
+
 if (typeof module !== 'undefined') module.exports = {
-  normName: normName, matchEvents: matchEvents, fairLine: fairLine, bookLines: bookLines, rankGame: rankGame, rankAll: rankAll
+  normName: normName, matchEvents: matchEvents, fairLine: fairLine, bookLines: bookLines, rankGame: rankGame, rankAll: rankAll,
+  shouldFetch: shouldFetch, readStatus: readStatus
 };

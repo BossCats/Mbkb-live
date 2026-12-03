@@ -131,3 +131,47 @@ test('rankAll keeps only paired events, largest gap first, one-book games last',
   assert.equal(rows[0].espnId, '401');
   assert.equal(rows[3].rank, null);
 });
+
+// ---------------------------------------------------------------- fetch gating and status
+const GO = { view: 'lines', visible: true, key: 'k', liveCount: 3, remaining: null, reserve: 1000, halted: false };
+function with_(o) { return Object.assign({}, GO, o); }
+
+test('shouldFetch is true only when every condition holds', function () {
+  assert.equal(L.shouldFetch(GO), true);
+  assert.equal(L.shouldFetch(with_({ view: 'all' })), false);
+  assert.equal(L.shouldFetch(with_({ visible: false })), false);
+  assert.equal(L.shouldFetch(with_({ key: null })), false);
+  assert.equal(L.shouldFetch(with_({ key: '' })), false);
+  assert.equal(L.shouldFetch(with_({ liveCount: 0 })), false);
+  assert.equal(L.shouldFetch(with_({ remaining: 999 })), false);
+  assert.equal(L.shouldFetch(with_({ remaining: 1000 })), true);
+  assert.equal(L.shouldFetch(with_({ halted: true })), false);
+});
+
+test('readStatus passes a good response with credits', function () {
+  assert.deepEqual(L.readStatus(200, '18204', 1000), { ok: true, halt: false, remaining: 18204, message: null });
+});
+
+test('readStatus halts below the credit reserve', function () {
+  assert.deepEqual(L.readStatus(200, '900', 1000),
+    { ok: true, halt: true, remaining: 900, message: 'Stopped: 900 credits left (reserve 1,000).' });
+});
+
+test('readStatus halts on a rejected key', function () {
+  assert.deepEqual(L.readStatus(401, null, 1000),
+    { ok: false, halt: true, remaining: null, message: 'Odds API key rejected. Check it in settings.' });
+});
+
+test('readStatus reports 429 without halting', function () {
+  assert.deepEqual(L.readStatus(429, null, 1000),
+    { ok: false, halt: false, remaining: null, message: 'Odds API busy or out of credits (429).' });
+});
+
+test('readStatus accepts a response with no credit header', function () {
+  assert.deepEqual(L.readStatus(200, null, 1000), { ok: true, halt: false, remaining: null, message: null });
+});
+
+test('readStatus reports other HTTP errors without halting', function () {
+  assert.deepEqual(L.readStatus(500, '5000', 1000),
+    { ok: false, halt: false, remaining: 5000, message: 'Odds API error (HTTP 500).' });
+});
