@@ -57,7 +57,7 @@ function parseEvent(ev) {
   var side = function (ha) {
     var x = (c.competitors || []).filter(function (t) { return t.homeAway === ha; })[0]; if (!x) return null;
     var tm = x.team || {}, rk = x.curatedRank && x.curatedRank.current;
-    return { id: parseInt(tm.id, 10), name: tm.location || tm.shortDisplayName || tm.displayName || '?', short: tm.shortDisplayName,
+    return { id: parseInt(tm.id, 10), name: tm.location || tm.shortDisplayName || tm.displayName || '?', short: tm.shortDisplayName, full: tm.displayName,
              abbr: tm.abbreviation, score: num(x.score) || 0, rank: rk && rk < 99 ? rk : null };
   };
   var home = side('home'), away = side('away'); if (!home || !away) return null;
