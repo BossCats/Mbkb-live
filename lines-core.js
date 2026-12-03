@@ -45,8 +45,9 @@ function bookLines(ev) {
   var out = [];
   (ev.bookmakers || []).forEach(function (b) {
     var m = (b.markets || []).filter(function (x) { return x.key === 'totals'; })[0]; if (!m) return;
-    var o = m.outcomes.filter(function (x) { return x.name === 'Over'; })[0];
-    var u = m.outcomes.filter(function (x) { return x.name === 'Under'; })[0];
+    var oc = m.outcomes || [];
+    var o = oc.filter(function (x) { return x.name === 'Over'; })[0];
+    var u = oc.filter(function (x) { return x.name === 'Under'; })[0];
     if (!o || !u || o.point == null || o.point !== u.point) return;
     out.push({ book: b.key, point: o.point, over: o.price, under: u.price, fair: fairLine(o.point, o.price, u.price),
                updated: new Date(m.last_update || b.last_update) });
@@ -94,26 +95,55 @@ function rankAll(oddsEvents, pairs) {
   });
 }
 
-// ---------------------------------------------------------------- fetch gating and status
+// ---------------------------------------------------------------- fetch gating, status, timing, settings
+var LINES_CFG_DEFAULTS = { refreshSec: 30, threshold: 1.5, reserve: 1000 };
+var MAX_BACKOFF_MS = 5 * 60 * 1000;
+
 function shouldFetch(s) {
-  return s.view === 'lines' && s.visible && !!s.key && s.liveCount > 0 && !s.halted &&
+  return s.view === 'lines' && s.visible && !!s.key && s.liveCount > 0 && s.scoresFresh === true && !s.halted &&
     (s.remaining == null || s.remaining >= s.reserve);
 }
 
-function readStatus(httpStatus, remainingHeader, reserve) {
+function readStatus(httpStatus, remainingHeader, reserve, errorCode) {
   var rem = remainingHeader == null || remainingHeader === '' ? null : parseInt(remainingHeader, 10);
   if (rem != null && !isFinite(rem)) rem = null;
-  if (httpStatus === 401) return { ok: false, halt: true, remaining: rem, message: 'Odds API key rejected. Check it in settings.' };
-  if (httpStatus === 429) return { ok: false, halt: false, remaining: rem, message: 'Odds API busy or out of credits (429).' };
-  if (httpStatus < 200 || httpStatus >= 300) return { ok: false, halt: false, remaining: rem, message: 'Odds API error (HTTP ' + httpStatus + ').' };
-  if (rem != null && rem < reserve) {
+  var fail = function (halt, message) { return { ok: false, halt: halt, remaining: rem, message: message }; };
+  if (errorCode === 'OUT_OF_USAGE_CREDITS') return fail(true, 'Odds API credits used up for this month.');
+  if (httpStatus === 401) return fail(true, 'Odds API key rejected. Check it in settings.');
+  if (httpStatus === 429) return fail(false, 'Odds API: too many requests (429). Retrying shortly.');
+  if (httpStatus >= 400 && httpStatus < 500) {
+    return fail(true, 'Odds API refused the request (HTTP ' + httpStatus + (errorCode ? ', ' + errorCode : '') + ').');
+  }
+  if (httpStatus < 200 || httpStatus >= 300) return fail(false, 'Odds API error (HTTP ' + httpStatus + ').');
+  if (rem == null) return { ok: true, halt: false, remaining: null, message: 'Credit count unavailable; reserve not enforced.' };
+  if (rem < reserve) {
     return { ok: true, halt: true, remaining: rem,
              message: 'Stopped: ' + rem.toLocaleString('en-US') + ' credits left (reserve ' + reserve.toLocaleString('en-US') + ').' };
   }
   return { ok: true, halt: false, remaining: rem, message: null };
 }
 
+// Time until the next fetch: the refresh interval after the last attempt (success or not), doubled per consecutive
+// failure up to 5 minutes, so a failure never triggers an immediate retry.
+function nextDelayMs(s) {
+  if (s.lastAttempt == null) return 0;
+  var every = s.refreshSec * 1000;
+  if (s.failures > 0) every = Math.min(every * Math.pow(2, s.failures), MAX_BACKOFF_MS);
+  return Math.max(0, s.lastAttempt + every - s.now);
+}
+
+function num0(x) { return typeof x === 'number' && isFinite(x) ? x : null; }
+function parseCfg(c) {
+  c = c || {};
+  var th = num0(c.threshold), rs = num0(c.reserve);
+  return {
+    refreshSec: c.refreshSec === 60 ? 60 : 30,
+    threshold: th != null && th > 0 ? th : LINES_CFG_DEFAULTS.threshold,
+    reserve: rs != null && rs >= 0 ? rs : LINES_CFG_DEFAULTS.reserve
+  };
+}
+
 if (typeof module !== 'undefined') module.exports = {
   normName: normName, matchEvents: matchEvents, fairLine: fairLine, bookLines: bookLines, rankGame: rankGame, rankAll: rankAll,
-  shouldFetch: shouldFetch, readStatus: readStatus
+  shouldFetch: shouldFetch, readStatus: readStatus, nextDelayMs: nextDelayMs, parseCfg: parseCfg
 };

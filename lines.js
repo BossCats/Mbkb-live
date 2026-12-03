@@ -5,54 +5,59 @@
 var ODDS_URL = 'https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds?markets=totals' +
   '&bookmakers=draftkings,fanduel,betmgm,novig&oddsFormat=american&apiKey=';
 var LINES_FIXTURE = /[?&]odds=fixture\b/.test(location.search);  // test mode: local fixture files, no key, no credits
-var LINES_DEFAULTS = { refreshSec: 30, threshold: 1.5, reserve: 1000 };
-var LINES = { events: [], pairs: {}, rows: [], lastOk: null, remaining: null, message: null, unmatched: 0, halted: false, busy: false };
+var LINES = { events: [], pairs: {}, rows: [], lastOk: null, lastAttempt: null, failures: 0, remaining: null, message: null,
+              unmatched: 0, halted: false, busy: false };
+var SCORES_FRESH_MS = 3 * 60 * 1000;  // ESPN scores older than this (e.g. polling stopped at midnight) stop odds fetching
 var linesTimer = null;
 
 function linesKey() { try { return localStorage.getItem('mbkb.oddsKey') || null; } catch (e) { return null; } }
 function linesCfg() {
-  var c = {};
-  try { c = JSON.parse(localStorage.getItem('mbkb.linesCfg')) || {}; } catch (e) {}
-  return {
-    refreshSec: c.refreshSec === 60 ? 60 : 30,
-    threshold: isFinite(c.threshold) && c.threshold > 0 ? c.threshold : LINES_DEFAULTS.threshold,
-    reserve: isFinite(c.reserve) && c.reserve >= 0 ? c.reserve : LINES_DEFAULTS.reserve
-  };
+  var c = null;
+  try { c = JSON.parse(localStorage.getItem('mbkb.linesCfg')); } catch (e) {}
+  return parseCfg(c);
 }
 function linesState() {
   return {
     view: filter, visible: document.visibilityState === 'visible', key: LINES_FIXTURE ? 'fixture' : linesKey(),
     liveCount: games.filter(function (g) { return g.state === 'in'; }).length,
+    scoresFresh: isToday(day) && !!lastOk && Date.now() - lastOk.getTime() < SCORES_FRESH_MS,
     remaining: LINES.remaining, reserve: linesCfg().reserve, halted: LINES.halted
   };
 }
 
 function linesFetch() {
   if (LINES.busy) return Promise.resolve();
-  LINES.busy = true;
+  LINES.busy = true; LINES.lastAttempt = Date.now();
   var url = LINES_FIXTURE ? 'tests/fixtures/odds-live.json?_=' + Date.now() : ODDS_URL + encodeURIComponent(linesKey() || '');
   return fetch(url, { cache: 'no-store' }).then(function (r) {
-    var st = readStatus(r.status, LINES_FIXTURE ? null : r.headers.get('x-requests-remaining'), linesCfg().reserve);
-    if (st.remaining != null) LINES.remaining = st.remaining;
-    LINES.message = st.message; LINES.halted = st.halt;
-    return st.ok ? r.json() : null;
+    var hdr = LINES_FIXTURE ? '1000000' : r.headers.get('x-requests-remaining');  // fixture: no credits involved
+    var body = r.ok ? Promise.resolve(null) : r.json().catch(function () { return null; });
+    return body.then(function (b) {
+      var st = readStatus(r.status, hdr, linesCfg().reserve, b && b.error_code);
+      if (st.remaining != null && !LINES_FIXTURE) LINES.remaining = st.remaining;
+      LINES.message = st.message; LINES.halted = st.halt;
+      if (!st.ok) { LINES.failures++; return null; }
+      return r.json();
+    });
   }).then(function (j) {
     if (!j) return;
+    if (!Array.isArray(j)) throw new Error('unexpected response');
     var now = Date.now();
     var live = j.filter(function (e) { return Date.parse(e.commence_time) <= now; });
     var m = matchEvents(live, games, LINES.pairs);
     LINES.events = live; LINES.pairs = m.pairs; LINES.unmatched = m.unmatched.length;
-    LINES.rows = rankAll(live, m.pairs); LINES.lastOk = new Date();
+    LINES.rows = rankAll(live, m.pairs); LINES.lastOk = new Date(); LINES.failures = 0;
   }).catch(function (e) {
-    LINES.message = 'Could not reach the Odds API (' + e.message + ').';
+    LINES.failures++;
+    LINES.message = 'Could not load live lines (' + e.message + ').';
   }).then(function () { LINES.busy = false; render(); linesSchedule(); });
 }
 
 function linesSchedule() {
   clearTimeout(linesTimer);
   if (LINES.busy || !shouldFetch(linesState())) return;
-  var due = LINES.lastOk ? LINES.lastOk.getTime() + linesCfg().refreshSec * 1000 - Date.now() : 0;
-  linesTimer = setTimeout(linesFetch, Math.max(0, due));
+  linesTimer = setTimeout(linesFetch, nextDelayMs({ lastAttempt: LINES.lastAttempt, failures: LINES.failures,
+                                                     refreshSec: linesCfg().refreshSec, now: Date.now() }));
 }
 function linesStop() { clearTimeout(linesTimer); }
 
@@ -138,7 +143,7 @@ function openLinesSettings() {
         threshold: parseFloat(f.elements.threshold.value), reserve: parseInt(f.elements.reserve.value, 10)
       }));
     } catch (e) {}
-    LINES.halted = false; LINES.message = null;
+    LINES.halted = false; LINES.message = null; LINES.failures = 0; LINES.lastAttempt = null;
     render(); linesSchedule();
   };
   dlg.returnValue = ''; dlg.showModal();

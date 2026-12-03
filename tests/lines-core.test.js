@@ -133,7 +133,7 @@ test('rankAll keeps only paired events, largest gap first, one-book games last',
 });
 
 // ---------------------------------------------------------------- fetch gating and status
-const GO = { view: 'lines', visible: true, key: 'k', liveCount: 3, remaining: null, reserve: 1000, halted: false };
+const GO = { view: 'lines', visible: true, key: 'k', liveCount: 3, scoresFresh: true, remaining: null, reserve: 1000, halted: false };
 function with_(o) { return Object.assign({}, GO, o); }
 
 test('shouldFetch is true only when every condition holds', function () {
@@ -162,16 +162,67 @@ test('readStatus halts on a rejected key', function () {
     { ok: false, halt: true, remaining: null, message: 'Odds API key rejected. Check it in settings.' });
 });
 
-test('readStatus reports 429 without halting', function () {
-  assert.deepEqual(L.readStatus(429, null, 1000),
-    { ok: false, halt: false, remaining: null, message: 'Odds API busy or out of credits (429).' });
+test('readStatus reports 429 as too many requests without halting', function () {
+  assert.deepEqual(L.readStatus(429, null, 1000, 'EXCEEDED_FREQ_LIMIT'),
+    { ok: false, halt: false, remaining: null, message: 'Odds API: too many requests (429). Retrying shortly.' });
 });
 
-test('readStatus accepts a response with no credit header', function () {
-  assert.deepEqual(L.readStatus(200, null, 1000), { ok: true, halt: false, remaining: null, message: null });
+test('readStatus warns when the credit header is missing', function () {
+  assert.deepEqual(L.readStatus(200, null, 1000),
+    { ok: true, halt: false, remaining: null, message: 'Credit count unavailable; reserve not enforced.' });
 });
 
 test('readStatus reports other HTTP errors without halting', function () {
   assert.deepEqual(L.readStatus(500, '5000', 1000),
     { ok: false, halt: false, remaining: 5000, message: 'Odds API error (HTTP 500).' });
+});
+
+// ---------------------------------------------------------------- final review fixes
+test('shouldFetch is false when the ESPN scores are not fresh (e.g. after midnight)', function () {
+  assert.equal(L.shouldFetch(with_({ scoresFresh: false })), false);
+});
+
+test('readStatus halts when credits are used up, whatever the status', function () {
+  const r = L.readStatus(401, null, 1000, 'OUT_OF_USAGE_CREDITS');
+  assert.equal(r.halt, true);
+  assert.equal(r.message, 'Odds API credits used up for this month.');
+});
+
+test('readStatus halts on a rejected key', function () {
+  assert.deepEqual(L.readStatus(401, null, 1000, 'INVALID_KEY'),
+    { ok: false, halt: true, remaining: null, message: 'Odds API key rejected. Check it in settings.' });
+});
+
+test('readStatus halts on other permanent request errors', function () {
+  const r = L.readStatus(422, null, 1000, 'INVALID_BOOKMAKERS');
+  assert.equal(r.halt, true);
+  assert.equal(r.message, 'Odds API refused the request (HTTP 422, INVALID_BOOKMAKERS).');
+  assert.equal(L.readStatus(403, null, 1000).halt, true);
+});
+
+test('nextDelayMs fetches at once the first time and on schedule after a success', function () {
+  assert.equal(L.nextDelayMs({ lastAttempt: null, failures: 0, refreshSec: 30, now: 1000 }), 0);
+  assert.equal(L.nextDelayMs({ lastAttempt: 1000, failures: 0, refreshSec: 30, now: 11000 }), 20000);
+  assert.equal(L.nextDelayMs({ lastAttempt: 1000, failures: 0, refreshSec: 60, now: 1000 }), 60000);
+});
+
+test('nextDelayMs backs off after failures and never retries at once', function () {
+  assert.equal(L.nextDelayMs({ lastAttempt: 0, failures: 1, refreshSec: 30, now: 0 }), 60000);
+  assert.equal(L.nextDelayMs({ lastAttempt: 0, failures: 2, refreshSec: 30, now: 0 }), 120000);
+  assert.equal(L.nextDelayMs({ lastAttempt: 0, failures: 9, refreshSec: 30, now: 0 }), 300000);
+  assert.ok(L.nextDelayMs({ lastAttempt: 0, failures: 1, refreshSec: 30, now: 999999 }) >= 0);
+});
+
+test('parseCfg falls back to defaults for missing or invalid values', function () {
+  assert.deepEqual(L.parseCfg(null), { refreshSec: 30, threshold: 1.5, reserve: 1000 });
+  assert.deepEqual(L.parseCfg({ refreshSec: 60, threshold: 2, reserve: 500 }), { refreshSec: 60, threshold: 2, reserve: 500 });
+  assert.deepEqual(L.parseCfg({ refreshSec: 45, threshold: null, reserve: null }), { refreshSec: 30, threshold: 1.5, reserve: 1000 });
+  assert.equal(L.parseCfg({ reserve: NaN }).reserve, 1000);
+  assert.equal(L.parseCfg({ reserve: -5 }).reserve, 1000);
+  assert.equal(L.parseCfg({ reserve: 0 }).reserve, 0);
+});
+
+test('bookLines skips a totals market with no outcomes instead of throwing', function () {
+  const ev = { id: 'x', bookmakers: [{ key: 'draftkings', markets: [{ key: 'totals' }] }] };
+  assert.deepEqual(L.bookLines(ev), []);
 });
