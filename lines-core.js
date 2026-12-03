@@ -31,4 +31,69 @@ function matchEvents(oddsEvents, games, prev) {
   return { pairs: pairs, unmatched: unmatched };
 }
 
-if (typeof module !== 'undefined') module.exports = { normName: normName, matchEvents: matchEvents };
+// ---------------------------------------------------------------- fair lines and ranking
+var FAIR_PTS_PER_PROB = 25;  // points of total per unit of no-vig probability away from 50%
+
+function implied(a) { return a > 0 ? 100 / (100 + a) : -a / (-a + 100); }
+
+function fairLine(point, overPrice, underPrice) {
+  var po = implied(overPrice), pu = implied(underPrice);
+  return point + (po / (po + pu) - 0.5) * FAIR_PTS_PER_PROB;
+}
+
+function bookLines(ev) {
+  var out = [];
+  (ev.bookmakers || []).forEach(function (b) {
+    var m = (b.markets || []).filter(function (x) { return x.key === 'totals'; })[0]; if (!m) return;
+    var o = m.outcomes.filter(function (x) { return x.name === 'Over'; })[0];
+    var u = m.outcomes.filter(function (x) { return x.name === 'Under'; })[0];
+    if (!o || !u || o.point == null || o.point !== u.point) return;
+    out.push({ book: b.key, point: o.point, over: o.price, under: u.price, fair: fairLine(o.point, o.price, u.price),
+               updated: new Date(m.last_update || b.last_update) });
+  });
+  return out;
+}
+
+function median(xs) {
+  var s = xs.slice().sort(function (a, b) { return a - b; }), n = s.length;
+  return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+}
+
+function betOn(side, lines) {
+  var books = lines.map(function (l) { return { book: l.book, point: l.point, price: side === 'over' ? l.over : l.under }; });
+  books.sort(function (a, b) {
+    var byLine = side === 'over' ? a.point - b.point : b.point - a.point;
+    return byLine || b.price - a.price;  // same line: the better (higher) American price first
+  });
+  return { side: side, books: books };
+}
+
+function rankGame(lines) {
+  if (lines.length < 2) return null;
+  var best = null;
+  lines.forEach(function (l) {
+    var others = lines.filter(function (x) { return x !== l; }).map(function (x) { return x.fair; });
+    var gap = l.fair - median(others);
+    if (!best || Math.abs(gap) > Math.abs(best.gap) + 1e-9 ||
+        (Math.abs(Math.abs(gap) - Math.abs(best.gap)) <= 1e-9 && l.fair > best.line.fair)) best = { line: l, gap: gap };
+  });
+  var rest = lines.filter(function (x) { return x !== best.line; });
+  var outSide = best.gap < 0 ? 'over' : 'under';
+  return { outlier: best.line.book, gap: best.gap,
+           bets: [betOn(outSide, [best.line]), betOn(outSide === 'over' ? 'under' : 'over', rest)] };
+}
+
+function rankAll(oddsEvents, pairs) {
+  var rows = oddsEvents.filter(function (ev) { return pairs[ev.id]; }).map(function (ev) {
+    var lines = bookLines(ev);
+    return { espnId: pairs[ev.id], oddsId: ev.id, lines: lines, rank: rankGame(lines) };
+  });
+  return rows.sort(function (a, b) {
+    if (!a.rank || !b.rank) return (a.rank ? 0 : 1) - (b.rank ? 0 : 1);
+    return Math.abs(b.rank.gap) - Math.abs(a.rank.gap);
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  normName: normName, matchEvents: matchEvents, fairLine: fairLine, bookLines: bookLines, rankGame: rankGame, rankAll: rankAll
+};

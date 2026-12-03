@@ -73,3 +73,61 @@ test('matchEvents reuses a previous pair whose ESPN game still exists', function
   const gone = L.matchEvents([ev], games(), { 'o-gonz': '999' });
   assert.equal(gone.pairs['o-gonz'], undefined);
 });
+
+// ---------------------------------------------------------------- fair lines and ranking
+function line(book, point, over, under) {
+  return { book: book, point: point, over: over == null ? -110 : over, under: under == null ? -110 : under,
+           fair: L.fairLine(point, over == null ? -110 : over, under == null ? -110 : under), updated: new Date(0) };
+}
+
+test('fairLine leaves an evenly priced line unchanged', function () {
+  assert.equal(L.fairLine(143.5, -110, -110), 143.5);
+});
+
+test('fairLine moves toward the favoured side', function () {
+  assert.ok(Math.abs(L.fairLine(143.5, -130, 100) - 144.265) < 0.01);
+  assert.ok(Math.abs(L.fairLine(143.5, 100, -130) - 142.735) < 0.01);
+});
+
+test('bookLines reads totals and drops a book priced on one side only', function () {
+  const ls = L.bookLines(oddsById('o-mioh'));
+  assert.deepEqual(ls.map(function (x) { return x.book; }), ['draftkings']);
+  assert.equal(ls[0].point, 150.5);
+  assert.ok(ls[0].updated instanceof Date);
+});
+
+test('rankGame picks the book furthest from the others and builds both bets', function () {
+  const r = L.rankGame([line('draftkings', 144), line('fanduel', 141.5), line('betmgm', 144.5), line('novig', 143.5)]);
+  assert.equal(r.outlier, 'fanduel');
+  assert.equal(r.gap, -2.5);
+  assert.equal(r.bets[0].side, 'over');
+  assert.deepEqual(r.bets[0].books.map(function (b) { return [b.book, b.point]; }), [['fanduel', 141.5]]);
+  assert.equal(r.bets[1].side, 'under');
+  assert.deepEqual(r.bets[1].books.map(function (b) { return b.book; }), ['betmgm', 'draftkings', 'novig']);
+});
+
+test('rankGame with two books makes the higher line the outlier', function () {
+  const r = L.rankGame([line('draftkings', 131.5), line('fanduel', 133)]);
+  assert.equal(r.outlier, 'fanduel');
+  assert.equal(r.gap, 1.5);
+  assert.deepEqual([r.bets[0].side, r.bets[0].books[0].book, r.bets[0].books[0].point], ['under', 'fanduel', 133]);
+  assert.deepEqual([r.bets[1].side, r.bets[1].books[0].book, r.bets[1].books[0].point], ['over', 'draftkings', 131.5]);
+});
+
+test('rankGame orders same-line books by better price', function () {
+  const r = L.rankGame([line('draftkings', 140, -115, -105), line('betmgm', 140, -105, -115), line('fanduel', 137)]);
+  assert.equal(r.outlier, 'fanduel');
+  assert.deepEqual(r.bets[1].books.map(function (b) { return b.book; }), ['draftkings', 'betmgm']);  // DK Under -105 beats MGM -115
+});
+
+test('rankGame returns null with fewer than two books', function () {
+  assert.equal(L.rankGame([line('draftkings', 150.5)]), null);
+});
+
+test('rankAll keeps only paired events, largest gap first, one-book games last', function () {
+  const pairs = { 'o-iowa': '401', 'o-ncst': '402', 'o-mioh': '403', 'o-stj': '404' };
+  const rows = L.rankAll(ODDS, pairs);
+  assert.deepEqual(rows.map(function (r) { return r.oddsId; }), ['o-iowa', 'o-ncst', 'o-stj', 'o-mioh']);
+  assert.equal(rows[0].espnId, '401');
+  assert.equal(rows[3].rank, null);
+});
