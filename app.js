@@ -51,8 +51,10 @@ function parseSpread(details, home, away) {
 function oddsOf(o, home, away) {
   // ESPN odds object -> {total, spread (home team's, negative when home is favored)}. null if it has neither.
   if (!o) return null;
-  var total = num(o.overUnder), spread = num(o.spread);
-  if (spread == null) spread = parseSpread(o.details, home, away);
+  // The details text names the favourite ("DUKE -7.5"), so its sign cannot be misread; the bare spread field is the
+  // fallback.
+  var total = num(o.overUnder), spread = parseSpread(o.details, home, away);
+  if (spread == null) spread = num(o.spread);
   return total == null && spread == null ? null : { total: total, spread: spread };
 }
 function parseEvent(ev) {
@@ -108,19 +110,31 @@ function spreadText(g, margin) {
   var fav = margin >= 0 ? g.home : g.away;
   return esc(fav.abbr || fav.name) + ' -' + Math.abs(margin).toFixed(1);
 }
+function marketSpreadText(g) {
+  // The market's pregame spread as the favourite's line ("DUKE -7.5"); g.mktSpread is the home team's, negative when
+  // the home team is favored.
+  if (g.mktSpread == null) return null;
+  if (g.mktSpread === 0) return 'Pick';
+  return spreadText(g, -g.mktSpread);
+}
 function rated(id) {
   var G = P && P.pregame; if (!G) return false;
   for (var i = 0; i < G.teams.length; i++) if (G.teams[i][0] === id) return true;
   return false;
 }
 function pregameLine(g) {
-  // The model's own pregame numbers, kept visible once a game is under way.
-  if (!P || !P.pregame) return '';
-  var pg = pregameFor(g);
-  if (pg) return '<div class="pre">Model pregame: <b>' + f1(pg.total) + '</b> · <b>' + spreadText(g, pg.margin) + '</b></div>';
-  var un = [g.away, g.home].filter(function (t) { return !rated(t.id); }).map(function (t) { return t.name; });
-  if (un.length) return '<div class="pre">No model pregame — ' + esc(un.join(' and ')) + ' not in Division I</div>';
-  return '';
+  // Pregame numbers kept visible once a game is under way: the model's, then the market's.
+  var rows = [];
+  if (P && P.pregame) {
+    var pg = pregameFor(g);
+    if (pg) rows.push('Model pregame: <b>' + f1(pg.total) + '</b> · <b>' + spreadText(g, pg.margin) + '</b>');
+    else {
+      var un = [g.away, g.home].filter(function (t) { return !rated(t.id); }).map(function (t) { return t.name; });
+      if (un.length) rows.push('No model pregame — ' + esc(un.join(' and ')) + ' not in Division I');
+    }
+  }
+  if (g.mktTotal != null || g.mktSpread != null) rows.push('Market pregame: <b>' + f1(g.mktTotal) + '</b> · <b>' + (marketSpreadText(g) || '–') + '</b>');
+  return rows.length ? '<div class="pre">' + rows.join('<br>') + '</div>' : '';
 }
 function cell(k, v, cls) { return '<div><div class="k">' + k + '</div><div class="v' + (cls ? ' ' + cls : '') + '">' + v + '</div></div>'; }
 function card(g) {
@@ -143,12 +157,14 @@ function card(g) {
     }
   } else if (g.state === 'pre') {
     var pg = s.pg;
+    var ms = marketSpreadText(g);
     cells.push(cell('Model total', pg ? f1(pg.total) : '<small>n/a</small>'));
-    cells.push(cell('Market', g.mktTotal != null ? f1(g.mktTotal) : '<small>none yet</small>'));
+    cells.push(cell('Market total', g.mktTotal != null ? f1(g.mktTotal) : '<small>none yet</small>'));
+    cells.push(cell('Model spread', pg ? spreadText(g, pg.margin) : '<small>n/a</small>'));
+    cells.push(cell('Market spread', ms != null ? ms : '<small>none yet</small>'));
     if (pg) {
       var fv = pg.margin >= 0 ? g.home : g.away;
-      cells.push(cell('Model spread', spreadText(g, pg.margin)));
-      cells.push(cell('Win', esc(fv.abbr || fv.name) + ' ' + pct(Math.max(pg.pHome, 1 - pg.pHome))));
+      cells.push(cell('Model win', esc(fv.abbr || fv.name) + ' ' + pct(Math.max(pg.pHome, 1 - pg.pHome))));
     }
   } else if (g.state === 'post') {
     var tot = g.home.score + g.away.score;
