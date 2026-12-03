@@ -20,4 +20,13 @@ Phone web app for live men's college basketball projections from the MBKB model.
   reopen instead of serving iOS's cached copy. A phone that cached the old index.html needs one reload in Safari first.
 - **Install on iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
 
+- **Lines tab:** live game totals from DraftKings, FanDuel, BetMGM and Novig via The Odds API, one row per live game,
+  ranked by how far one book sits from the others, with both possible bets and the model's chance for each. It fetches
+  only while the Lines tab is open, the page is visible and a game is live: 1 credit per refresh (every 30 or 60 s).
+  The Odds API key is entered in the tab's settings (⚙) and kept only in this browser's `localStorage`
+  (`mbkb.oddsKey`); it is never in this repository. Fetching stops below the credit reserve (default 1,000).
+  Games the app can't match to ESPN's scoreboard are counted at the top but not shown.
+- **Test mode:** open the site with `?odds=fixture` to use `tests/fixtures/` instead of the live feeds (no key, no
+  credits). Logic tests: `node --test`.
+
 Projections are estimates, not guarantees.

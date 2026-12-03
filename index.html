@@ -38,7 +38,7 @@ button:active{opacity:.7}
 .filters{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
 .filters button{white-space:nowrap;font-size:14px;padding:6px 12px}
 .filters button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
-input[type=search],input[type=number],input[type=text]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input[type=search],input[type=number],input[type=text],input[type=password],select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
 .search{margin-top:8px}
 .status{font-size:12px;color:var(--muted);padding:6px 16px}
 .banner{margin:8px 16px;padding:10px 12px;border-radius:10px;background:#fde8e6;color:#7a1a12;font-size:14px}
@@ -89,6 +89,26 @@ footer .stale{color:var(--live);font-weight:600}
   .stale-banner.warn{background:#352a12;color:#ffdf9e;border-color:#e0a21a}
 }
 button[disabled]{opacity:.6}
+/* Lines view */
+.lstatus{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:2px 4px}
+.lstatus span{flex:1}
+.lstatus button{padding:4px 9px;font-size:15px}
+.lmsg{margin:0 4px;padding:8px 10px;border-radius:10px;background:#fde8e6;color:#7a1a12;font-size:13px;font-weight:600}
+@media (prefers-color-scheme:dark){.lmsg{background:#3a1d1a;color:#ffc9c2}}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:3px}
+.lcard.hot{border:2px solid var(--accent)}
+.lhead{display:flex;gap:8px;align-items:baseline;font-size:15px}
+.lhead b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.lclock{font-size:12px;color:var(--live);font-weight:700;white-space:nowrap}
+.lgap{font-size:13px;color:var(--muted)}
+.lcard.hot .lgap{color:var(--accent);font-weight:700}
+.lbet{display:flex;gap:6px;align-items:baseline;font-size:15px;font-variant-numeric:tabular-nums}
+.lbt{flex:1;min-width:0}
+.lbt b{white-space:nowrap}
+.lbet small{color:var(--muted);font-size:12px}
+.lch{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.lages{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lages .old{opacity:.4}
 </style>
 </head>
 <body>
@@ -108,6 +128,7 @@ button[disabled]{opacity:.6}
     <button data-f="pre">Upcoming</button>
     <button data-f="post">Final</button>
     <button data-f="star">&#9733; Mine</button>
+    <button data-f="lines">Lines</button>
   </div>
   <input class="search" id="search" type="search" placeholder="Find a team" autocomplete="off">
 </header>
@@ -125,7 +146,7 @@ button[disabled]{opacity:.6}
 // update would not reach a Home Screen app until its cache expired. async=false keeps them in order.
 (function () {
   var v = Date.now();
-  ['core.js', 'app.js'].forEach(function (f) {
+  ['core.js', 'lines-core.js', 'lines.js', 'app.js'].forEach(function (f) {
     var s = document.createElement('script'); s.src = f + '?v=' + v; s.async = false; document.head.appendChild(s);
   });
 })();
