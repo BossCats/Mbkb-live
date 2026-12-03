@@ -23,7 +23,10 @@ function pruneStore() {
   Object.keys(store.mkt || {}).forEach(function (k) { if ((store.mkt[k].t || 0) < cut) delete store.mkt[k]; });
 }
 function saveStore() { try { localStorage.setItem('mbkb.v1', JSON.stringify(store)); } catch (e) {} }
-function source() { try { return localStorage.getItem('mbkb.src') || SRC; } catch (e) { return SRC; } }
+function source() {
+  if (/[?&]odds=fixture\b/.test(location.search)) return 'tests/fixtures/espn-live.json';  // Lines test mode
+  try { return localStorage.getItem('mbkb.src') || SRC; } catch (e) { return SRC; }
+}
 function ymd(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
 function isToday(d) { return ymd(d) === ymd(new Date()); }
 function num(x) { var v = parseFloat(x); return isFinite(v) ? v : null; }
@@ -217,7 +220,8 @@ function render() {
   if (w) { el.textContent = w.text; el.className = 'stale-banner ' + w.level; }
   $('dayLbl').textContent = isToday(day) ? 'Today' : day.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   var v = visible();
-  $('list').innerHTML = v.length ? v.map(card).join('') : '<div class="empty">' + (loading ? 'Loading games…' : 'No games here.') + '</div>';
+  if (filter === 'lines') $('list').innerHTML = renderLines();
+  else $('list').innerHTML = v.length ? v.map(card).join('') : '<div class="empty">' + (loading ? 'Loading games…' : 'No games here.') + '</div>';
   var nLive = games.filter(function (g) { return g.state === 'in'; }).length;
   $('status').textContent = games.length + ' games' + (nLive ? ' · ' + nLive + ' live' : '') +
     (lastOk ? ' · scores updated ' + lastOk.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
@@ -239,7 +243,7 @@ function load() {
   }).catch(function (e) {
     $('banner').hidden = false;
     $('banner').textContent = 'Could not load live scores (' + e.message + '). If this keeps happening, the score feed is blocking the app and needs the relay.';
-  }).then(function () { loading = false; render(); schedule(); });
+  }).then(function () { loading = false; render(); schedule(); linesSchedule(); });
 }
 var asked = {};
 function fillMissingLines() {
@@ -300,6 +304,7 @@ function openSheet(id) {
 
 // ---------------------------------------------------------------- wiring
 $('list').addEventListener('click', function (e) {
+  if (e.target.closest('#linesGear')) { openLinesSettings(); return; }
   var st = e.target.closest('[data-star]');
   if (st) { var id = st.getAttribute('data-star'); if (store.star[id]) delete store.star[id]; else store.star[id] = 1; saveStore(); render(); return; }
   var c = e.target.closest('.card'); if (c) openSheet(c.getAttribute('data-id'));
@@ -309,6 +314,7 @@ $('filters').addEventListener('click', function (e) {
   filter = b.getAttribute('data-f');
   Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
   render();
+  if (filter === 'lines') linesSchedule(); else linesStop();
 });
 $('search').addEventListener('input', function () { query = this.value; render(); });
 $('refresh').addEventListener('click', function () {
@@ -316,12 +322,13 @@ $('refresh').addEventListener('click', function () {
   b.textContent = 'Updating…'; b.disabled = true;
   var before = P && P.version;
   loadParams().then(load).then(function () {
+    if (shouldFetch(linesState())) linesFetch();
     b.textContent = was; b.disabled = false;
     if (P && P.version !== before) flash('Updated to model ' + P.version);
   }).catch(function () { b.textContent = was; b.disabled = false; });
 });
 $('prev').addEventListener('click', function () { day = new Date(day.getTime() - 864e5); games = []; load(); });
 $('next').addEventListener('click', function () { day = new Date(day.getTime() + 864e5); games = []; load(); });
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(); else clearTimeout(timer); });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(); else { clearTimeout(timer); linesStop(); } });
 
 loadParams().then(load);

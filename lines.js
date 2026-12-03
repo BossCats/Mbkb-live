@@ -55,3 +55,91 @@ function linesSchedule() {
   linesTimer = setTimeout(linesFetch, Math.max(0, due));
 }
 function linesStop() { clearTimeout(linesTimer); }
+
+// ---------------------------------------------------------------- rendering
+var BOOK_SHORT = { draftkings: 'DK', fanduel: 'FD', betmgm: 'MGM', novig: 'Novig' };
+var BOOK_FULL = { draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', novig: 'Novig' };
+var OLD_MS = 2 * 60 * 1000;  // a book not updated for 2 minutes is greyed (maybe suspended), but keeps its rank
+
+function age(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function ptText(x) { return String(Math.round(x * 2) / 2); }
+
+function betChance(g, side, point) {
+  if (!P) return null;
+  var s = settings(g); s = { pg: s.pg, total: s.total, spread: s.spread, line: point, own: s.own };
+  var r = liveProjection(g, s);
+  return side === 'over' ? r.over : r.under;
+}
+
+function betLine(g, bet) {
+  var top = bet.books[0], more = bet.books.slice(1);
+  var ch = betChance(g, bet.side, top.point);
+  return '<div class="lbet"><span class="lbt"><b class="' + bet.side + '">' + (bet.side === 'over' ? 'Over ' : 'Under ') + ptText(top.point) + '</b>' +
+    ' at ' + BOOK_FULL[top.book] +
+    (more.length ? ' <small>(' + more.map(function (b) { return BOOK_SHORT[b.book] + ' ' + ptText(b.point); }).join(', ') + ')</small>' : '') +
+    '</span><span class="lch">' + (ch == null ? '' : 'model ' + pct(ch)) + '</span></div>';
+}
+
+function lineRow(row, g, cfg) {
+  var now = Date.now(), r = row.rank;
+  var head = '<div class="lhead"><b>' + esc(g.home.name) + ' ' + g.home.score + ' – ' + esc(g.away.name) + ' ' + g.away.score + '</b>' +
+    ' <span class="lclock">' + esc(clockText(g)) + '</span></div>';
+  var ages = '<div class="lages">' + row.lines.map(function (l) {
+    var old = now - l.updated.getTime() > OLD_MS;
+    return '<span' + (old ? ' class="old"' : '') + '>' + BOOK_SHORT[l.book] + ' ' + age(now - l.updated.getTime()) + '</span>';
+  }).join(' · ') + '</div>';
+  if (!r) {
+    var l = row.lines[0];
+    return '<div class="lcard">' + head + '<div class="lgap">' + (l ? 'Only ' + BOOK_FULL[l.book] + ' ' + ptText(l.point) : 'No totals posted') + '</div>' + ages + '</div>';
+  }
+  var hot = Math.abs(r.gap) >= cfg.threshold;
+  return '<div class="lcard' + (hot ? ' hot' : '') + '">' + head +
+    '<div class="lgap">' + BOOK_FULL[r.outlier] + ' ' + Math.abs(r.gap).toFixed(1) + (r.gap < 0 ? ' below' : ' above') + ' others</div>' +
+    betLine(g, r.bets[0]) + betLine(g, r.bets[1]) + ages + '</div>';
+}
+
+function renderLines() {
+  var cfg = linesCfg(), byId = {};
+  games.forEach(function (g) { byId[g.id] = g; });
+  var parts = [];
+  if (LINES.lastOk) parts.push('odds ' + age(Date.now() - LINES.lastOk.getTime()) + ' ago');
+  else parts.push(LINES_FIXTURE ? 'test data' : 'odds not loaded yet');
+  if (LINES.remaining != null) parts.push(LINES.remaining.toLocaleString('en-US') + ' credits left');
+  if (LINES.unmatched > 0) parts.push(LINES.unmatched + ' game' + (LINES.unmatched === 1 ? '' : 's') + ' not matched');
+  var h = '<div class="lstatus"><span>' + esc(parts.join(' · ')) + '</span><button id="linesGear" aria-label="Lines settings">⚙</button></div>';
+  if (LINES.message) h += '<div class="lmsg">' + esc(LINES.message) + '</div>';
+  if (!LINES_FIXTURE && !linesKey()) return h + '<div class="empty">Add your Odds API key in settings (⚙) to load live lines.</div>';
+  var rows = LINES.rows.filter(function (row) { var g = byId[row.espnId]; return g && g.state === 'in'; });
+  if (!rows.length) return h + '<div class="empty">' + (LINES.lastOk ? 'No live games with lines right now.' : 'Loading live lines…') + '</div>';
+  return h + rows.map(function (row) { return lineRow(row, byId[row.espnId], cfg); }).join('');
+}
+
+// ---------------------------------------------------------------- settings
+function openLinesSettings() {
+  var cfg = linesCfg(), k = linesKey();
+  $('sheet').innerHTML = '<h2>Lines settings</h2>' +
+    '<div class="sub">The key stays on this phone. Each refresh costs 1 Odds API credit.</div>' +
+    '<div class="fields">' +
+    '<label class="wide">Odds API key' + (k ? ' (saved, ends ' + esc(k.slice(-4)) + '; leave blank to keep)' : '') +
+    '<input name="key" type="password" autocomplete="off" placeholder="' + (k ? '••••••••' : 'Paste your key') + '"></label>' +
+    '<label>Highlight gap (points)<input name="threshold" type="number" inputmode="decimal" step="0.5" min="0.5" value="' + cfg.threshold + '"></label>' +
+    '<label>Refresh<select name="refreshSec"><option value="30"' + (cfg.refreshSec === 30 ? ' selected' : '') + '>Every 30 s</option>' +
+    '<option value="60"' + (cfg.refreshSec === 60 ? ' selected' : '') + '>Every 60 s</option></select></label>' +
+    '<label class="wide">Stop when credits fall below<input name="reserve" type="number" inputmode="numeric" step="100" min="0" value="' + cfg.reserve + '"></label>' +
+    '</div><div class="actions"><button value="cancel">Cancel</button><button value="save" class="pri">Save</button></div>';
+  var dlg = $('dlg');
+  dlg.onclose = function () {
+    if (dlg.returnValue !== 'save') return;
+    var f = $('sheet'), key = f.elements.key.value.trim();
+    try {
+      if (key) { localStorage.setItem('mbkb.oddsKey', key); LINES.remaining = null; }
+      localStorage.setItem('mbkb.linesCfg', JSON.stringify({
+        refreshSec: parseInt(f.elements.refreshSec.value, 10),
+        threshold: parseFloat(f.elements.threshold.value), reserve: parseInt(f.elements.reserve.value, 10)
+      }));
+    } catch (e) {}
+    LINES.halted = false; LINES.message = null;
+    render(); linesSchedule();
+  };
+  dlg.returnValue = ''; dlg.showModal();
+}
