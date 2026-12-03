@@ -5,8 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const L = require('../lines-core.js');
 
-const ODDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'odds-live.json'), 'utf8'));
-const ESPN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'espn-live.json'), 'utf8'));
+const ODDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'odds-sample.json'), 'utf8'));
+const ESPN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'espn-sample.json'), 'utf8'));
 
 // The fields of app.js game objects that matching reads.
 function games() {
@@ -225,4 +225,57 @@ test('parseCfg falls back to defaults for missing or invalid values', function (
 test('bookLines skips a totals market with no outcomes instead of throwing', function () {
   const ev = { id: 'x', bookmakers: [{ key: 'draftkings', markets: [{ key: 'totals' }] }] };
   assert.deepEqual(L.bookLines(ev), []);
+});
+
+// ---------------------------------------------------------------- real capture (2026-12-02 22:28 ET)
+const REAL_ODDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'odds-live.json'), 'utf8'));
+const REAL_ESPN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'espn-live.json'), 'utf8'));
+const CAPTURED_AT = Date.parse('2026-12-03T03:28:00Z');
+function realGames() {
+  return REAL_ESPN.events.map(function (ev) {
+    const c = ev.competitions[0];
+    const side = function (ha) { const t = c.competitors.filter(function (x) { return x.homeAway === ha; })[0].team; return { full: t.displayName }; };
+    return { id: ev.id, start: new Date(ev.date), state: ev.status.type.state, home: side('home'), away: side('away') };
+  });
+}
+
+test('normName reads The Odds API abbreviations the way ESPN spells them', function () {
+  assert.equal(L.normName('Mississippi St Bulldogs'), L.normName('Mississippi State Bulldogs'));
+  assert.equal(L.normName('N Colorado Bears'), L.normName('Northern Colorado Bears'));
+  assert.equal(L.normName('CSU Bakersfield Roadrunners'), L.normName('Cal State Bakersfield Roadrunners'));
+  assert.equal(L.normName("Hawai'i Rainbow Warriors"), L.normName('Hawaii Rainbow Warriors'));
+  assert.equal(L.normName("St. John's Red Storm"), L.normName("Saint John's Red Storm"));
+});
+
+test('normName applies the one-off aliases', function () {
+  assert.equal(L.normName('Long Beach St 49ers'), L.normName('Long Beach State Beach'));
+  assert.equal(L.normName('Cal Baptist Lancers'), L.normName('California Baptist Lancers'));
+  assert.equal(L.normName('Nicholls St Colonels'), L.normName('Nicholls Colonels'));
+  assert.equal(L.normName('Grambling St Tigers'), L.normName('Grambling Tigers'));
+});
+
+test('every in-play game in the real capture matches its ESPN game', function () {
+  const live = REAL_ODDS.filter(function (e) { return Date.parse(e.commence_time) <= CAPTURED_AT; });
+  const m = L.matchEvents(live, realGames(), {});
+  assert.equal(live.length, 10);
+  assert.deepEqual(m.unmatched, []);
+});
+
+test('bookLines drops placeholder prices from an empty exchange market', function () {
+  const ev = { id: 'x', bookmakers: [
+    { key: 'novig', markets: [{ key: 'totals', outcomes: [{ name: 'Over', price: -8991, point: 155.5 }, { name: 'Under', price: -8991, point: 155.5 }] }] },
+    { key: 'betmgm', markets: [{ key: 'totals', outcomes: [{ name: 'Over', price: -100000, point: 144.5 }, { name: 'Under', price: -8991, point: 144.5 }] }] },
+    { key: 'fanduel', markets: [{ key: 'totals', outcomes: [{ name: 'Over', price: 9900, point: 180.5 }, { name: 'Under', price: -100000, point: 180.5 }] }] },
+    { key: 'draftkings', markets: [{ key: 'totals', outcomes: [{ name: 'Over', price: -113, point: 147.5 }, { name: 'Under', price: 104, point: 147.5 }] }] }
+  ] };
+  assert.deepEqual(L.bookLines(ev).map(function (l) { return l.book; }), ['draftkings']);
+});
+
+test('no real-capture game is ranked on a placeholder line', function () {
+  const live = REAL_ODDS.filter(function (e) { return Date.parse(e.commence_time) <= CAPTURED_AT; });
+  const rows = L.rankAll(live, L.matchEvents(live, realGames(), {}).pairs);
+  rows.forEach(function (r) {
+    r.lines.forEach(function (l) { assert.ok(Math.abs(l.over) <= 1000 && Math.abs(l.under) <= 1000, r.oddsId + ' ' + l.book); });
+    if (r.rank) assert.ok(Math.abs(r.rank.gap) < 6, r.oddsId + ' gap ' + r.rank.gap);
+  });
 });

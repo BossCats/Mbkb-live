@@ -5,11 +5,25 @@
 // ---------------------------------------------------------------- matching
 var MATCH_WINDOW_MS = 3 * 3600 * 1000;  // an Odds API start time must be within 3 hours of ESPN's
 
+// Names The Odds API spells differently from ESPN beyond the general rules below (checked 2026-12-02 against 458
+// ESPN team names with no collisions). Keys and values are already normalised.
+var ALIASES = {
+  'long beach state 49ers': 'long beach state beach',
+  'cal baptist lancers': 'california baptist lancers',
+  'nicholls state colonels': 'nicholls colonels',
+  'grambling state tigers': 'grambling tigers'
+};
+
 function normName(s) {
   var t = String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  t = t.replace(/[^a-z0-9()]+/g, ' ').trim();
-  t = t.replace(/^st /, 'saint ');
-  return t.replace(/\s+/g, ' ');
+  t = t.replace(/['’]/g, '');                        // Hawai'i = Hawaii, John's = Johns
+  t = t.replace(/[^a-z0-9()&]+/g, ' ').trim();
+  t = t.replace(/^st /, 'saint ')                          // St. John's
+       .replace(/ st( |$)/g, ' state$1')                   // Odds API: "Mississippi St"
+       .replace(/^n /, 'northern ')                        // Odds API: "N Colorado"
+       .replace(/^csu /, 'cal state ');                    // Odds API: "CSU Fullerton"
+  t = t.replace(/\s+/g, ' ');
+  return ALIASES[t] || t;
 }
 
 function teamKeys(g) { return [normName(g.home.full), normName(g.away.full)]; }
@@ -49,10 +63,17 @@ function bookLines(ev) {
     var o = oc.filter(function (x) { return x.name === 'Over'; })[0];
     var u = oc.filter(function (x) { return x.name === 'Under'; })[0];
     if (!o || !u || o.point == null || o.point !== u.point) return;
+    if (!realPrice(o.price, u.price)) return;  // an empty exchange market posts placeholder prices like -8991
     out.push({ book: b.key, point: o.point, over: o.price, under: u.price, fair: fairLine(o.point, o.price, u.price),
                updated: new Date(m.last_update || b.last_update) });
   });
   return out;
+}
+
+var MAX_ABS_PRICE = 1000, MAX_OVERROUND = 1.15;
+function realPrice(over, under) {
+  if (Math.abs(over) > MAX_ABS_PRICE || Math.abs(under) > MAX_ABS_PRICE) return false;
+  return implied(over) + implied(under) <= MAX_OVERROUND;
 }
 
 function median(xs) {

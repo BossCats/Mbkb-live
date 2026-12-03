@@ -1,0 +1,390 @@
+[
+ {
+  "id": "o-iowa",
+  "commence_time": "2026-12-03T01:00:00Z",
+  "home_team": "Iowa Hawkeyes",
+  "away_team": "Maryland Terrapins",
+  "bookmakers": [
+   {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 144
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 144
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "fanduel",
+    "title": "FanDuel",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 141.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 141.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "betmgm",
+    "title": "BetMGM",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 144.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 144.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "novig",
+    "title": "Novig",
+    "last_update": "2026-12-03T01:56:00Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:56:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 143.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 143.5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "o-ncst",
+  "commence_time": "2026-12-03T01:00:00Z",
+  "home_team": "NC State Wolfpack",
+  "away_team": "Pittsburgh Panthers",
+  "bookmakers": [
+   {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 131.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 131.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "fanduel",
+    "title": "FanDuel",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 133
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 133
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "o-mioh",
+  "commence_time": "2026-12-03T01:00:00Z",
+  "home_team": "Miami (OH) RedHawks",
+  "away_team": "Ohio Bobcats",
+  "bookmakers": [
+   {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 150.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 150.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "novig",
+    "title": "Novig",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 151
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "o-stj",
+  "commence_time": "2026-12-03T00:30:00Z",
+  "home_team": "Villanova Wildcats",
+  "away_team": "St. John's Red Storm",
+  "bookmakers": [
+   {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 138
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 138
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "fanduel",
+    "title": "FanDuel",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -120,
+        "point": 138.5
+       },
+       {
+        "name": "Under",
+        "price": 100,
+        "point": 138.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "betmgm",
+    "title": "BetMGM",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 138
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 138
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "o-gonz",
+  "commence_time": "2026-12-03T01:00:00Z",
+  "home_team": "Gonzaga Bulldogs",
+  "away_team": "Saint Mary's Gaels",
+  "bookmakers": [
+   {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 140.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 140.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "fanduel",
+    "title": "FanDuel",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 140.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 140.5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "o-duke",
+  "commence_time": "2026-12-03T03:00:00Z",
+  "home_team": "Duke Blue Devils",
+  "away_team": "Kansas Jayhawks",
+  "bookmakers": [
+   {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 152.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 152.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "fanduel",
+    "title": "FanDuel",
+    "last_update": "2026-12-03T01:59:30Z",
+    "markets": [
+     {
+      "key": "totals",
+      "last_update": "2026-12-03T01:59:30Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": -110,
+        "point": 152.5
+       },
+       {
+        "name": "Under",
+        "price": -110,
+        "point": 152.5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]
