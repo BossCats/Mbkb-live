@@ -1,0 +1,262 @@
+{
+ "events": [
+  {
+   "id": "401",
+   "date": "2026-12-03T01:00Z",
+   "status": {
+    "period": 2,
+    "clock": 430,
+    "type": {
+     "state": "in",
+     "name": "STATUS_IN_PROGRESS",
+     "shortDetail": "7:10 - 2nd Half"
+    }
+   },
+   "competitions": [
+    {
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "61",
+       "team": {
+        "id": "2294",
+        "location": "Iowa",
+        "shortDisplayName": "Iowa",
+        "displayName": "Iowa Hawkeyes",
+        "abbreviation": "IOWA"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "58",
+       "team": {
+        "id": "120",
+        "location": "Maryland",
+        "shortDisplayName": "Maryland",
+        "displayName": "Maryland Terrapins",
+        "abbreviation": "MD"
+       }
+      }
+     ],
+     "odds": []
+    }
+   ]
+  },
+  {
+   "id": "402",
+   "date": "2026-12-03T01:00Z",
+   "status": {
+    "period": 1,
+    "clock": 0,
+    "type": {
+     "state": "in",
+     "name": "STATUS_HALFTIME",
+     "shortDetail": "Halftime"
+    }
+   },
+   "competitions": [
+    {
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "34",
+       "team": {
+        "id": "152",
+        "location": "NC State",
+        "shortDisplayName": "NC State",
+        "displayName": "NC State Wolfpack",
+        "abbreviation": "NCSU"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "30",
+       "team": {
+        "id": "221",
+        "location": "Pittsburgh",
+        "shortDisplayName": "Pitt",
+        "displayName": "Pittsburgh Panthers",
+        "abbreviation": "PITT"
+       }
+      }
+     ],
+     "odds": []
+    }
+   ]
+  },
+  {
+   "id": "403",
+   "date": "2026-12-03T01:00Z",
+   "status": {
+    "period": 3,
+    "clock": 150,
+    "type": {
+     "state": "in",
+     "name": "STATUS_IN_PROGRESS",
+     "shortDetail": "2:30 - OT"
+    }
+   },
+   "competitions": [
+    {
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "72",
+       "team": {
+        "id": "193",
+        "location": "Miami (OH)",
+        "shortDisplayName": "Miami OH",
+        "displayName": "Miami (OH) RedHawks",
+        "abbreviation": "M-OH"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "72",
+       "team": {
+        "id": "195",
+        "location": "Ohio",
+        "shortDisplayName": "Ohio",
+        "displayName": "Ohio Bobcats",
+        "abbreviation": "OHIO"
+       }
+      }
+     ],
+     "odds": []
+    }
+   ]
+  },
+  {
+   "id": "404",
+   "date": "2026-12-03T00:30Z",
+   "status": {
+    "period": 2,
+    "clock": 900,
+    "type": {
+     "state": "in",
+     "name": "STATUS_IN_PROGRESS",
+     "shortDetail": "15:00 - 2nd Half"
+    }
+   },
+   "competitions": [
+    {
+     "neutralSite": true,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "50",
+       "team": {
+        "id": "2599",
+        "location": "St. John's",
+        "shortDisplayName": "St. John's",
+        "displayName": "St. John's Red Storm",
+        "abbreviation": "SJU"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "47",
+       "team": {
+        "id": "222",
+        "location": "Villanova",
+        "shortDisplayName": "Villanova",
+        "displayName": "Villanova Wildcats",
+        "abbreviation": "VILL"
+       }
+      }
+     ],
+     "odds": []
+    }
+   ]
+  },
+  {
+   "id": "405",
+   "date": "2026-12-03T01:00Z",
+   "status": {
+    "period": 2,
+    "clock": 1100,
+    "type": {
+     "state": "in",
+     "name": "STATUS_IN_PROGRESS",
+     "shortDetail": "18:20 - 2nd Half"
+    }
+   },
+   "competitions": [
+    {
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "40",
+       "team": {
+        "id": "2390",
+        "location": "Miami",
+        "shortDisplayName": "Miami",
+        "displayName": "Miami Hurricanes",
+        "abbreviation": "MIA"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "38",
+       "team": {
+        "id": "228",
+        "location": "Clemson",
+        "shortDisplayName": "Clemson",
+        "displayName": "Clemson Tigers",
+        "abbreviation": "CLEM"
+       }
+      }
+     ],
+     "odds": []
+    }
+   ]
+  },
+  {
+   "id": "406",
+   "date": "2026-12-03T03:00Z",
+   "status": {
+    "period": 0,
+    "clock": 1200,
+    "type": {
+     "state": "pre",
+     "name": "STATUS_SCHEDULED",
+     "shortDetail": "10:00 PM"
+    }
+   },
+   "competitions": [
+    {
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "150",
+        "location": "Duke",
+        "shortDisplayName": "Duke",
+        "displayName": "Duke Blue Devils",
+        "abbreviation": "DUKE"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2305",
+        "location": "Kansas",
+        "shortDisplayName": "Kansas",
+        "displayName": "Kansas Jayhawks",
+        "abbreviation": "KU"
+       }
+      }
+     ],
+     "odds": []
+    }
+   ]
+  }
+ ]
+}
