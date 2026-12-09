@@ -105,7 +105,7 @@ function lineRow(row, g, cfg) {
 
 function renderLines() {
   var cfg = linesCfg(), byId = {};
-  games.forEach(function (g) { byId[g.id] = g; });
+  games.forEach(function (g) { if (typeof shown !== 'function' || shown(g)) byId[g.id] = g; });
   var parts = [];
   if (LINES.lastOk) parts.push('odds ' + age(Date.now() - LINES.lastOk.getTime()) + ' ago');
   else parts.push(LINES_FIXTURE ? 'test data' : 'odds not loaded yet');
