@@ -117,6 +117,12 @@ function marketSpreadText(g) {
   if (g.mktSpread === 0) return 'Pick';
   return spreadText(g, -g.mktSpread);
 }
+function shown(g) {
+  // A game the model cannot predict (a team outside Division I) is left out of every list. Until the model has
+  // loaded, nothing is hidden.
+  if (!P || !P.pregame) return true;
+  return !!pregameFor(g);
+}
 function rated(id) {
   var G = P && P.pregame; if (!G) return false;
   for (var i = 0; i < G.teams.length; i++) if (G.teams[i][0] === id) return true;
@@ -179,6 +185,7 @@ var FILTER_STATE = { live: 'in', pre: 'pre', post: 'post' };  // the feed calls 
 function visible() {
   var q = query.trim().toLowerCase(), want = FILTER_STATE[filter];
   return games.filter(function (g) {
+    if (!shown(g)) return false;
     if (filter === 'star' && !store.star[g.id]) return false;
     if (want && g.state !== want) return false;
     if (q && (g.home.name + ' ' + g.away.name + ' ' + (g.home.abbr || '') + ' ' + (g.away.abbr || '')).toLowerCase().indexOf(q) < 0) return false;
@@ -238,8 +245,8 @@ function render() {
   var v = visible();
   if (filter === 'lines') $('list').innerHTML = renderLines();
   else $('list').innerHTML = v.length ? v.map(card).join('') : '<div class="empty">' + (loading ? 'Loading games…' : 'No games here.') + '</div>';
-  var nLive = games.filter(function (g) { return g.state === 'in'; }).length;
-  $('status').textContent = games.length + ' games' + (nLive ? ' · ' + nLive + ' live' : '') +
+  var all = games.filter(shown), nLive = all.filter(function (g) { return g.state === 'in'; }).length;
+  $('status').textContent = all.length + ' games' + (nLive ? ' · ' + nLive + ' live' : '') +
     (lastOk ? ' · scores updated ' + lastOk.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
   var ml = modelLines();
   $('foot').innerHTML = '<span class="' + (ml[1] ? 'stale' : '') + '">' + esc(ml[0]) + '</span>' +
