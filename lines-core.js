@@ -11,7 +11,11 @@ var ALIASES = {
   'long beach state 49ers': 'long beach state beach',
   'cal baptist lancers': 'california baptist lancers',
   'nicholls state colonels': 'nicholls colonels',
-  'grambling state tigers': 'grambling tigers'
+  'grambling state tigers': 'grambling tigers',
+  // found Dec 11, 2026
+  'army knights': 'army black knights',
+  'grand canyon antelopes': 'grand canyon lopes',
+  'prairie view panthers': 'prairie view a&m panthers'
 };
 
 function normName(s) {
