@@ -13,10 +13,12 @@ function $(id) { return document.getElementById(id); }
 function loadStore() {
   try { return JSON.parse(localStorage.getItem('mbkb.v1')) || { lines: {}, star: {} }; } catch (e) { return { lines: {}, star: {} }; }
 }
-function rememberLine(id, mk) {
+function rememberLine(id, mk, hid) {
+  // hid: the feed's home team id when the line was saved. The feed sometimes swaps home and away for the same game
+  // (neutral sites), and the spread is the home team's, so it must be turned if the home team has changed.
   store.mkt = store.mkt || {};
   var old = store.mkt[id];
-  if (!old || old.total !== mk.total || old.spread !== mk.spread) { store.mkt[id] = { total: mk.total, spread: mk.spread, t: Date.now() }; saveStore(); }
+  if (!old || old.total !== mk.total || old.spread !== mk.spread || old.hid !== hid) { store.mkt[id] = { total: mk.total, spread: mk.spread, t: Date.now(), hid: hid }; saveStore(); }
 }
 function pruneStore() {
   var cut = Date.now() - 14 * 864e5;
@@ -68,8 +70,12 @@ function parseEvent(ev) {
   var home = side('home'), away = side('away'); if (!home || !away) return null;
   var st = ev.status || c.status || {}, ty = st.type || {};
   var mk = oddsOf((c.odds || [])[0], home, away);
-  if (mk) rememberLine(String(ev.id), mk);  // the feed drops lines at tip-off, so keep the pregame one
-  else mk = (store.mkt || {})[String(ev.id)] || null;
+  if (mk) rememberLine(String(ev.id), mk, home.id);  // the feed drops lines at tip-off, so keep the pregame one
+  else {
+    mk = (store.mkt || {})[String(ev.id)] || null;
+    // The kept spread is the home team's at the time it was saved; turn it if the feed's home team is now the other one.
+    if (mk && mk.hid != null && mk.hid !== home.id && mk.spread != null) mk = { total: mk.total, spread: -mk.spread };
+  }
   return {
     id: String(ev.id), start: new Date(ev.date), state: ty.state || 'pre', period: st.period || 0, clock: num(st.clock) || 0,
     detail: ty.shortDetail || ty.detail || '', halftime: ty.name === 'STATUS_HALFTIME', neutral: !!c.neutralSite,
