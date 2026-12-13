@@ -85,6 +85,17 @@ function betLine(g, bet) {
     '</span><span class="lch">' + (ch == null ? '' : 'model ' + pct(ch)) + '</span></div>';
 }
 
+function modelLine(g) {
+  // The model's own live projection for the game (total with its 80% range, and the projected final score), shown
+  // above the books' lines so the over/under chances below can be read against it.
+  if (!P) return '';
+  var r = liveProjection(g, settings(g)), w = r.win;
+  return '<div class="lmodel" style="font-size:14px;color:var(--muted);margin:2px 0 4px">Model projects <b style="color:var(--ink)">' +
+    f1(r.projection) + '</b> <small>' + Math.round(r.i80[0]) + '\u2013' + Math.round(r.i80[1]) + '</small>' +
+    (w ? ' \u00b7 ' + esc(g.home.abbr || g.home.name) + ' ' + Math.round(w.homePts) + ' \u2013 ' + Math.round(w.awayPts) + ' ' + esc(g.away.abbr || g.away.name) : '') +
+    '</div>';
+}
+
 function lineRow(row, g, cfg) {
   var now = Date.now(), r = row.rank;
   var head = '<div class="lhead"><b>' + esc(g.home.name) + ' ' + g.home.score + ' – ' + esc(g.away.name) + ' ' + g.away.score + '</b>' +
@@ -95,11 +106,11 @@ function lineRow(row, g, cfg) {
   }).join(' · ') + '</div>';
   if (!r) {
     var l = row.lines[0];
-    return '<div class="lcard">' + head + '<div class="lgap">' + (l ? 'Only ' + BOOK_FULL[l.book] + ' ' + ptText(l.point) : 'No totals posted') + '</div>' + ages + '</div>';
+    return '<div class="lcard">' + head + '<div class="lgap">' + (l ? 'Only ' + BOOK_FULL[l.book] + ' ' + ptText(l.point) : 'No totals posted') + '</div>' + modelLine(g) + ages + '</div>';
   }
   var hot = Math.abs(r.gap) >= cfg.threshold;
   return '<div class="lcard' + (hot ? ' hot' : '') + '">' + head +
-    '<div class="lgap">' + BOOK_FULL[r.outlier] + ' ' + Math.abs(r.gap).toFixed(1) + (r.gap < 0 ? ' below' : ' above') + ' others</div>' +
+    '<div class="lgap">' + BOOK_FULL[r.outlier] + ' ' + Math.abs(r.gap).toFixed(1) + (r.gap < 0 ? ' below' : ' above') + ' others</div>' + modelLine(g) +
     betLine(g, r.bets[0]) + betLine(g, r.bets[1]) + ages + '</div>';
 }
 
