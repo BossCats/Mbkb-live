@@ -85,7 +85,7 @@ function betLine(g, bet) {
     '</span><span class="lch">' + (ch == null ? '' : 'model ' + pct(ch)) + '</span></div>';
 }
 
-function modelLine(g) {
+function modelLine(g, row) {
   // The model's own live projection for the game (total with its 80% range, and the projected final score), shown
   // above the books' lines so the over/under chances below can be read against it.
   if (!P) return '';
@@ -93,7 +93,17 @@ function modelLine(g) {
   return '<div class="lmodel" style="font-size:14px;color:var(--muted);margin:2px 0 4px">Model projects <b style="color:var(--ink)">' +
     f1(r.projection) + '</b> <small>' + Math.round(r.i80[0]) + '\u2013' + Math.round(r.i80[1]) + '</small>' +
     (w ? ' \u00b7 ' + esc(g.home.abbr || g.home.name) + ' ' + Math.round(w.homePts) + ' \u2013 ' + Math.round(w.awayPts) + ' ' + esc(g.away.abbr || g.away.name) : '') +
-    '</div>';
+    '</div>' + modelGap(r.projection, row);
+}
+function modelGap(proj, row) {
+  // How far the model's projected total is from the books' live totals: against their median, with the range they span.
+  var pts = (row && row.lines || []).map(function (l) { return l.point; }).filter(function (x) { return typeof x === 'number' && isFinite(x); }).sort(function (a, b) { return a - b; });
+  if (!pts.length) return '';
+  var n = pts.length, med = n % 2 ? pts[(n - 1) / 2] : (pts[n / 2 - 1] + pts[n / 2]) / 2, d = proj - med;
+  var cls = Math.abs(d) < 0.05 ? '' : d > 0 ? 'over' : 'under';
+  return '<div class="lmodel" style="font-size:14px;color:var(--muted);margin:0 0 4px">Model vs books <b class="' + cls + '">' +
+    (d > 0.05 ? '+' : d < -0.05 ? '\u2212' : '') + Math.abs(d).toFixed(1) + '</b> <small>(books ' + ptText(med) +
+    (pts[0] !== pts[n - 1] ? ', ' + ptText(pts[0]) + '\u2013' + ptText(pts[n - 1]) : '') + ')</small></div>';
 }
 
 function lineRow(row, g, cfg) {
@@ -106,11 +116,11 @@ function lineRow(row, g, cfg) {
   }).join(' · ') + '</div>';
   if (!r) {
     var l = row.lines[0];
-    return '<div class="lcard">' + head + '<div class="lgap">' + (l ? 'Only ' + BOOK_FULL[l.book] + ' ' + ptText(l.point) : 'No totals posted') + '</div>' + modelLine(g) + ages + '</div>';
+    return '<div class="lcard">' + head + '<div class="lgap">' + (l ? 'Only ' + BOOK_FULL[l.book] + ' ' + ptText(l.point) : 'No totals posted') + '</div>' + modelLine(g, row) + ages + '</div>';
   }
   var hot = Math.abs(r.gap) >= cfg.threshold;
   return '<div class="lcard' + (hot ? ' hot' : '') + '">' + head +
-    '<div class="lgap">' + BOOK_FULL[r.outlier] + ' ' + Math.abs(r.gap).toFixed(1) + (r.gap < 0 ? ' below' : ' above') + ' others</div>' + modelLine(g) +
+    '<div class="lgap">' + BOOK_FULL[r.outlier] + ' ' + Math.abs(r.gap).toFixed(1) + (r.gap < 0 ? ' below' : ' above') + ' others</div>' + modelLine(g, row) +
     betLine(g, r.bets[0]) + betLine(g, r.bets[1]) + ages + '</div>';
 }
 
