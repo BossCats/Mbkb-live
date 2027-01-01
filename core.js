@@ -59,6 +59,16 @@ function probitAt(nodes, pc, x) {
   var rr = interp(nodes, pc.map(function (r) { return r[1] / r[0]; }), x);
   var a = 1 / Math.sqrt(v); return [a, a * rr];
 }
+// Possession (added Jan 1, 2027): optional inp.poss = 'home' | 'away'. Moves only the home win probability, in games within
+// 8 points in the last 5 minutes of the 2nd half, by a log-odds weight fitted on 2022-24 and tested on 2025-26. The 0:30
+// weight is held to the buzzer. Without inp.poss every number is unchanged.
+var POSS = { left: [30, 60, 90, 120, 180, 240, 300], w: [0.40, 0.34, 0.23, 0.28, 0.19, 0.16, 0.17] };
+function possessionWeight(inp) {
+  var sign = inp.poss === 'home' ? 1 : inp.poss === 'away' ? -1 : 0;
+  var left = inp.min * 60 + inp.sec;
+  if (!sign || inp.half !== 2 || left <= 0 || left > 300 || Math.abs(inp.home - inp.away) > 8) return 0;
+  return sign * interp(POSS.left, POSS.w, left);
+}
 function winProb(P, inp, proj) {
   // Home win probability, projected final margin (home minus away) and each team's projected points.
   var W = P.wp; if (!W) return null;
@@ -77,6 +87,8 @@ function winProb(P, inp, proj) {
     margin = d + interpCol(T, W[mode].mw, 0, t) * m0 + interpCol(T, W[mode].mw, 1, t) * d;
     mq = W.mq_levels.map(function (_, k) { return margin + interpCol(T, W[mode].mq, k, t); });
   }
+  var pw = possessionWeight(inp);
+  if (pw && p > 0 && p < 1) p = 1 / (1 + (1 - p) / p * Math.exp(-pw));
   var lv = function (l) { return mq ? mq[W.mq_levels.indexOf(l)] : null; };
   return { pHome: p, margin: margin, m0: m0, mode: mode, margin80: mq ? [lv(10), lv(90)] : null,
            homePts: (proj + margin) / 2, awayPts: (proj - margin) / 2 };
@@ -152,4 +164,4 @@ function pregame(P, homeId, awayId, neutral) {
            sdTotal: sdTotal, sdMargin: sdMargin,
            pOver: function (line) { return 1 - normCdf((line - total) / sdTotal); } };
 }
-if (typeof module !== 'undefined') module.exports = { project: project, pregame: pregame, elapsedMinutes: elapsedMinutes, shareDone: shareDone };
+if (typeof module !== 'undefined') module.exports = { project: project, pregame: pregame, elapsedMinutes: elapsedMinutes, shareDone: shareDone, possessionWeight: possessionWeight };

@@ -8,6 +8,7 @@ var POLL_MS = 30000;
 var P = null, games = [], filter = 'all', query = '', day = new Date(), timer = null, lastOk = null, loading = false;
 var modelPushed = null;  // when the app last received a new model file (server Last-Modified)
 var store = loadStore(); pruneStore();
+var ball = {};  // game id -> who you said has the ball, kept only while the score and clock stay the same
 
 function $(id) { return document.getElementById(id); }
 function loadStore() {
@@ -100,7 +101,25 @@ function liveProjection(g, s) {
   if (s.total != null) inp.pregame = s.total;
   if (s.spread != null) inp.spread = s.spread;
   if (s.line != null) inp.line = s.line;
+  var poss = possOf(g);
+  if (poss) inp.poss = poss;
   return project(P, inp);
+}
+function snapshot(g) { return [g.home.id, g.home.score, g.away.score, g.period, g.clock].join('|'); }
+function possOf(g) { var b = ball[g.id]; return b && b.at === snapshot(g) ? b.side : null; }
+function possOpen(g) {
+  // The buttons show only where possession moves the number (core.js possessionWeight).
+  var left = Math.max(0, g.clock);
+  return g.state === 'in' && !g.halftime &&
+    possessionWeight({ poss: 'home', half: g.period >= 3 ? 3 : g.period, min: 0, sec: left, home: g.home.score, away: g.away.score }) !== 0;
+}
+function possRow(g) {
+  if (!P || !possOpen(g)) return '';
+  var cur = possOf(g);
+  var btn = function (side, t) {
+    return '<button class="' + (cur === side ? 'on' : '') + '" data-poss="' + side + '" data-game="' + esc(g.id) + '">' + esc(t.abbr || t.name) + '</button>';
+  };
+  return '<div class="poss"><span class="k">Ball</span>' + btn('away', g.away) + btn('home', g.home) + '</div>';
 }
 
 // ---------------------------------------------------------------- rendering
@@ -184,6 +203,7 @@ function card(g) {
     if (s.line != null) cells.push(cell('vs ' + s.line, tot > s.line ? '<span class="over">Over</span>' : tot < s.line ? '<span class="under">Under</span>' : 'Push'));
   }
   if (cells.length) h += '<div class="proj">' + cells.join('') + '</div>';
+  h += possRow(g);
   if (g.state !== 'pre') h += pregameLine(g);
   return h + '</div>';
 }
@@ -334,6 +354,13 @@ function openSheet(id) {
 // ---------------------------------------------------------------- wiring
 $('list').addEventListener('click', function (e) {
   if (e.target.closest('#linesGear')) { openLinesSettings(); return; }
+  var pb = e.target.closest('[data-poss]');
+  if (pb) {
+    var gid = pb.getAttribute('data-game'), side = pb.getAttribute('data-poss');
+    var g = games.filter(function (x) { return x.id === gid; })[0];
+    if (g) { if (possOf(g) === side) delete ball[gid]; else ball[gid] = { side: side, at: snapshot(g) }; render(); }
+    return;
+  }
   var st = e.target.closest('[data-star]');
   if (st) { var id = st.getAttribute('data-star'); if (store.star[id]) delete store.star[id]; else store.star[id] = 1; saveStore(); render(); return; }
   var c = e.target.closest('.card'); if (c) openSheet(c.getAttribute('data-id'));
