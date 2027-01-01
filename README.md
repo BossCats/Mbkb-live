@@ -20,6 +20,8 @@ Phone web app for live men's college basketball projections from the MBKB model.
   reopen instead of serving iOS's cached copy. A phone that cached the old index.html needs one reload in Safari first.
 - **Install on iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
 
+- **Ball buttons:** in a game within 8 points in the last 5 minutes of the 2nd half, tap the team with the ball and the
+  win percentage adjusts. Totals are unaffected. The choice clears when the score or clock next updates.
 - **Lines tab:** live game totals from DraftKings, FanDuel, BetMGM and Novig via The Odds API, one row per live game,
   ranked by how far one book sits from the others, with both possible bets and the model's chance for each. It fetches
   only while the Lines tab is open, the page is visible and a game is live: 1 credit per refresh (every 30 or 60 s).
